@@ -10,6 +10,8 @@ Universiti Malaya · Huazhong University of Science and Technology
 
 <sub>\* Equal contribution</sub>
 
+[![arXiv](https://img.shields.io/badge/arXiv-2610.26084-b31b1b.svg)](https://arxiv.org/abs/2610.26084)
+
 </div>
 
 > **The paper has been submitted to IEEE Transactions on Affective Computing. Code and configs will be released once the paper is accepted.** Watch or star this repository to be notified.
@@ -108,7 +110,19 @@ Every subject of SEED and SEED-IV watches the same film clips. In this stimulus-
 
 ## Citation
 
-The BibTeX entry will be added when the preprint is available.
+If you find CTD-GNet useful, please cite:
+
+```bibtex
+@misc{shi2026ctdgnet,
+  title         = {Context-Aware Topological Distillation Graph Network for Asymmetric {EEG}--Eye Movement Emotion Recognition},
+  author        = {Shi, Peijun and Zhu, Xiujin and Lao, Zhenguo and Chow, Chee-Onn and Wong, Wei Ru and Liu, Zhen and Jiang, Xiaobing},
+  year          = {2026},
+  eprint        = {2610.26084},
+  archivePrefix = {arXiv},
+  primaryClass  = {cs.CV},
+  url           = {https://arxiv.org/abs/2610.26084}
+}
+```
 
 ## Acknowledgements
 
