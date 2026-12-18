@@ -1,0 +1,44 @@
+cff-version: 1.2.0
+message: "If you use this code, please cite the article below."
+title: "CTD-GNet"
+type: software
+authors:
+  - family-names: Shi
+    given-names: Peijun
+    affiliation: Universiti Malaya
+  - family-names: Zhu
+    given-names: Xiujin
+    affiliation: Huazhong University of Science and Technology
+repository-code: "https://github.com/Peijun1122/CTD-GNet"
+license: MIT
+preferred-citation:
+  type: article
+  title: "Context-Aware Topological Distillation Graph Network for Asymmetric EEG-Eye Movement Emotion Recognition"
+  status: preprint
+  year: 2026
+  url: "https://arxiv.org/abs/2610.26084"
+  identifiers:
+    - type: doi
+      value: 10.48550/arXiv.2610.26084
+  authors:
+    - family-names: Shi
+      given-names: Peijun
+      affiliation: Universiti Malaya
+    - family-names: Zhu
+      given-names: Xiujin
+      affiliation: Huazhong University of Science and Technology
+    - family-names: Lao
+      given-names: Zhenguo
+      affiliation: Universiti Malaya
+    - family-names: Chow
+      given-names: Chee-Onn
+      affiliation: Universiti Malaya
+    - family-names: Wong
+      given-names: Wei Ru
+      affiliation: Universiti Malaya
+    - family-names: Liu
+      given-names: Zhen
+      affiliation: Huazhong University of Science and Technology
+    - family-names: Jiang
+      given-names: Xiaobing
+      affiliation: Huazhong University of Science and Technology

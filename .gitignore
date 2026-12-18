@@ -1,0 +1,10 @@
+# datasets and feature caches (not redistributable; request them from the BCMI laboratory)
+data/
+# experiment outputs
+results/
+checkpoints/
+logs/
+# Python
+__pycache__/
+*.py[cod]
+.ipynb_checkpoints/

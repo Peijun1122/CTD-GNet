@@ -1,120 +1,152 @@
 <div align="center">
 
-# CTD-GNet
+## Context-Aware Topological Distillation Graph Network for Asymmetric EEG-Eye Movement Emotion Recognition
 
-### Context-Aware Topological Distillation Graph Network for Asymmetric EEG–Eye Movement Emotion Recognition
-
-Peijun Shi\*, Xiujin Zhu\*, Zhenguo Lao, Chee-Onn Chow, Wei Ru Wong, Zhen Liu, Xiaobing Jiang
+Peijun Shi<sup>&#42;</sup>, Xiujin Zhu<sup>&#42;</sup>, Zhenguo Lao, Chee-Onn Chow, Wei Ru Wong, Zhen Liu, Xiaobing Jiang
 
 Universiti Malaya · Huazhong University of Science and Technology
 
-<sub>\* Equal contribution</sub>
+<sup>&#42;</sup> Equal contribution
 
 [![arXiv](https://img.shields.io/badge/arXiv-2610.26084-b31b1b.svg)](https://arxiv.org/abs/2610.26084)
 
 </div>
 
-> **The paper has been submitted to IEEE Transactions on Affective Computing. Code and configs will be released once the paper is accepted.** Watch or star this repository to be notified.
+> Submitted to *IEEE Transactions on Affective Computing*.
 
 ## Overview
 
-EEG–eye movement emotion recognition can support mental-health monitoring and adaptive interfaces, but most fusion models treat the two signals as parallel features, classify each window alone and degrade when eye data are lost. Yet the two signals play different roles: eye movements indicate where attention is directed, and attention changes which cortical regions exchange information. Eye movements describe how regions interact, whereas EEG describes what each region does.
-
-CTD-GNet therefore builds an electrode graph from EEG and lets the eye movements and the preceding windows modulate its edges, nodes and readout.
-
-- **Asymmetric graph fusion.** The differential-entropy features of the 62 electrodes form the nodes. The edges come from an attention over the electrodes with a physical prior, in which a GRU context of the preceding windows enters the queries and the eye movements enter the keys, both through electrode-specific prompts; a gated node pathway and a gated multimodal unit add the eye movements to the nodes and the readout. Because the EEG evidence enters every graph computation, missing or corrupted eye data weaken the prediction instead of corrupting it.
-- **Bidirectional topology distillation.** An EEG-only student that sees a single window infers its prompts from EEG and is trained jointly with the multimodal teacher by distillation of the graph, the node relations and the predictions in both directions. The distillation aligns the teacher and student graphs 35-fold and also improves the teacher; the student serves devices without an eye tracker and needs no buffer of past windows.
+CTD-GNet recognizes emotions from EEG and eye movements by giving the two signals different roles. The differential-entropy features of the 62 EEG electrodes form the nodes of an electrode graph, and the eye movements and the preceding windows modulate its edges, nodes and readout. A single-window EEG student is trained together with this multimodal teacher by bidirectional distillation of the graph, the node relations and the predictions. The code in this repository builds the features of the SEED and SEED-IV datasets, trains CTD-GNet and 17 baselines under leave-one-subject-out cross-validation, and runs every analysis the paper reports: hyperparameter and architecture selection, ablations, distillation baselines, missing and noisy eye data, film clips unseen in training, the learned graphs and the computational cost.
 
 <p align="center">
   <img src="assets/framework.png" alt="Architecture of CTD-GNet" width="100%">
 </p>
 
-## Highlights
+## Reproduce the results
 
-- **Highest accuracy against 17 baselines:** in leave-one-subject-out tests with all baselines re-implemented under one protocol, CTD-GNet reaches 84.91% on SEED and 76.17% on SEED-IV, significantly above 9 and 6 of the 13 eye-based baselines after Holm correction.
-- **Most consistent across subjects:** the smallest cross-subject standard deviation among multimodal models and the highest worst-subject accuracy, 74.02% on SEED and 54.81% on SEED-IV, 5.8 and 2.7 points above any baseline.
-- **Robust to missing eye data:** the most accurate model at every missing rate on SEED-IV, 4.1 points above Bimodal-LSTM with 80% of the eye data missing, and 66.1% on SEED without any eye data, more than any EEG-only model.
-- **Robust to noisy eye data:** with eye-movement noise of one standard deviation, 9.3 and 11.9 points above every single-window fusion and missing-modality model.
-- **Generalizes to new stimuli:** 77.1% on SEED film clips that no training or validation subject has seen, 4.5 points above Bimodal-LSTM.
-- **Lightweight EEG-only student:** 24% of the teacher's FLOPs and 0.21 ms per window on one CPU core, without an eye tracker or a window buffer.
+### 1. Environment
 
-## Results
+```bash
+git clone https://github.com/Peijun1122/CTD-GNet.git
+cd CTD-GNet
+pip install -r requirements.txt     # install the PyTorch build for your CUDA version first (PyTorch 2.4 or later)
+```
 
-### SEED and SEED-IV, leave-one-subject-out
+The experiments of the paper ran on NVIDIA GeForce RTX 4090 GPUs with PyTorch 2.8 and Python 3.12.
 
-Mean ± standard deviation over the test subjects (12 folds on SEED, 15 on SEED-IV), three seeds per fold. All baselines use the same folds, features, session-wise calibration and validation subjects; the labels of the test subject are never used. Worst: accuracy on the most difficult test subject. Hist.: the five preceding windows.
+### 2. Data
 
-| Method | Input | SEED Acc | SEED F1 | SEED Worst | SEED-IV Acc | SEED-IV F1 | SEED-IV Worst |
-|:--|:--|:-:|:-:|:-:|:-:|:-:|:-:|
-| SVM | EEG | 64.02 ± 6.36 | 63.76 | 54.51 | 43.85 ± 4.68 | 43.46 | 36.61 |
-| EEGNet | EEG | 51.01 ± 7.86 | 47.26 | 35.00 | 35.57 ± 5.33 | 31.99 | 26.60 |
-| DGCNN | EEG | 63.68 ± 6.83 | 63.34 | 53.68 | 42.79 ± 5.18 | 42.47 | 34.07 |
-| RGNN | EEG | 59.09 ± 5.42 | 58.16 | 50.09 | 36.86 ± 3.26 | 35.85 | 30.42 |
-| MLP | Eye | 75.08 ± 9.67 | 75.10 | 57.28 | 71.51 ± 10.97 | 71.13 | 44.70 |
-| Random forest | Eye | 74.68 ± 11.27 | 74.60 | 57.84 | 70.71 ± 13.64 | 70.23 | 38.92 |
-| Feature concatenation | EEG + Eye | 82.56 ± 6.87 | 82.43 | 66.67 | 73.41 ± 9.44 | 73.30 | 50.84 |
-| BDAE | EEG + Eye | 82.29 ± 7.42 | 82.21 | 63.79 | 73.69 ± 9.43 | 73.56 | 51.99 |
-| DCCA | EEG + Eye | 76.54 ± 6.55 | 76.29 | 62.66 | 68.36 ± 11.76 | 67.45 | 36.89 |
-| DCCA-AM | EEG + Eye | 80.87 ± 6.01 | 80.69 | 68.26 | 73.10 ± 8.91 | 72.97 | 50.05 |
-| TFN | EEG + Eye | 80.97 ± 8.90 | 80.83 | 56.91 | 74.74 ± 10.00 | 74.56 | 49.45 |
-| LMF | EEG + Eye | 82.10 ± 7.43 | 81.97 | 63.42 | 74.44 ± 9.89 | 74.09 | 49.22 |
-| MISA | EEG + Eye | 77.78 ± 8.69 | 77.61 | 63.13 | 71.62 ± 8.82 | 71.41 | 51.94 |
-| Cross-attention | EEG + Eye | 75.53 ± 9.42 | 75.35 | 57.21 | 69.69 ± 9.71 | 69.40 | 42.79 |
-| Bimodal-LSTM | EEG + Eye + Hist. | 83.75 ± 6.60 | 83.56 | 67.12 | 76.05 ± 9.31 | 75.86 | 52.12 |
-| Cross-attention + ModDrop | EEG + Eye | 78.10 ± 8.95 | 77.94 | 55.66 | 70.22 ± 9.99 | 69.98 | 43.01 |
-| MMIN | EEG + Eye | 82.61 ± 7.83 | 82.49 | 64.16 | 75.29 ± 9.20 | 75.13 | 51.46 |
-| **CTD-GNet teacher** | EEG + Eye + Hist. | **84.91 ± 5.60** | **84.67** | **74.02** | **76.17 ± 7.68** | **76.01** | **54.81** |
-| CTD-GNet student | EEG | 64.10 ± 6.30 | 63.63 | 53.95 | 42.04 ± 5.31 | 41.88 | 34.76 |
+SEED and SEED-IV are available from the [BCMI laboratory](https://bcmi.sjtu.edu.cn/home/seed/) of Shanghai Jiao Tong University on request and cannot be redistributed. Extract the downloads, as distributed, into one folder:
 
-### Missing and noisy eye data
+```
+<raw>/
+├── SEED/
+│   ├── SEED/Preprocessed_EEG/<subject>_<date>.mat
+│   └── SEED_Multimodal/Chinese/
+│       ├── 02-EEG-DE-feature/eeg_used_4s/<subject>_<session>.npz          (only for --verify)
+│       └── 04-Eye-tracking-feature/eye_tracking_feature/<subject>_<session>
+└── SEED-IV/
+    ├── eeg_raw_data/<session>/<subject>_<date>.mat
+    └── eye_feature_smooth/<session>/<subject>_<date>.mat
+```
 
-Accuracy (%) when a fraction of the test windows loses its eye features (replaced by the training mean) or when Gaussian noise of one standard deviation is added to all eye features; mean over the test subjects and five random draws.
+Then build the feature files in `data/processed/`:
 
-| Method | SEED 80% missing | SEED no eye data | SEED noise σ = 1 | SEED-IV 80% missing | SEED-IV no eye data | SEED-IV noise σ = 1 |
-|:--|:-:|:-:|:-:|:-:|:-:|:-:|
-| Feature concatenation | 64.4 | 60.0 | 71.2 | 42.5 | 34.8 | 54.6 |
-| TFN | 60.4 | 55.3 | 67.3 | 42.7 | 34.7 | 52.8 |
-| LMF | 61.1 | 55.9 | 67.2 | 42.3 | 34.3 | 51.6 |
-| Cross-attention | 44.0 | 36.2 | 56.9 | 33.1 | 24.0 | 48.3 |
-| Bimodal-LSTM | **74.2** | 61.0 | **80.8** | 52.1 | 37.2 | **67.8** |
-| Cross-attention + ModDrop | 65.2 | 62.0 | 59.7 | 44.7 | 38.3 | 49.0 |
-| MMIN | 66.7 | 62.8 | 67.0 | 49.1 | 42.6 | 52.0 |
-| CTD-GNet student (EEG only) | 64.1 | 64.1 | 64.1 | 42.0 | 42.0 | 42.0 |
-| **CTD-GNet teacher** | 74.1 | **66.1** | 80.5 | **56.2** | **43.8** | 66.5 |
+```bash
+python preprocess.py --dataset seed  --raw_root /path/to/raw --save_raw
+python preprocess.py --dataset seed  --raw_root /path/to/raw --verify     # checks the subject and session mapping
+python preprocess.py --dataset seed4 --raw_root /path/to/raw --save_raw
+```
 
-<p align="center">
-  <img src="assets/robustness.png" alt="Accuracy under missing and noisy eye-movement data" width="100%">
-</p>
+| File | Subjects | Windows (4 s) | Classes | Eye features |
+|---|---|---|---|---|
+| `seed.npz` | 12 (with eye movements) | 30,312 | 3 | 33 |
+| `seed4.npz` | 15 | 37,575 | 4 | 31 |
 
-### Unseen film clips
+The differential-entropy features are computed from the 200-Hz EEG of each window alone; the eye-movement features are the official ones. `--save_raw` also writes the raw 4-s segments in `raw_seed/` and `raw_seed4/` (about 4 GB), which only the EEGNet baseline reads.
 
-Every subject of SEED and SEED-IV watches the same film clips. In this stimulus-disjoint protocol, one clip per emotion (on SEED-IV one per emotion and session) is removed from all training and validation subjects in each fold, and the test subject is evaluated on these clips only. Accuracy (%):
+### 3. Check the installation
 
-| Method | SEED | SEED-IV |
-|:--|:-:|:-:|
-| DGCNN | 63.4 | 39.8 |
-| MLP (eye only) | 63.2 | 57.6 |
-| Feature concatenation | 70.2 | 61.7 |
-| Bimodal-LSTM | 72.6 | **62.3** |
-| MMIN | 71.2 | 58.9 |
-| CTD-GNet student | 64.2 | 38.9 |
-| **CTD-GNet teacher** | **77.1** | 62.1 |
+```bash
+python smoke_test.py
+```
 
-## Release plan
+The test trains the final configuration of CTD-GNet, its student without distillation, one ablation, one variant, a run on held-out film clips and two baselines for one epoch on one fold of SEED-IV. It then runs the missing-data, graph and efficiency analyses on their checkpoints, deletes all its outputs and ends with `ALL TESTS PASSED`. It takes a few minutes on one GPU. `bash scripts/setup.sh` installs the requirements, checks the GPUs and the feature files, and then runs the same test.
 
-- [ ] Preprocessing of SEED and SEED-IV: 4-s differential-entropy windows and session-wise calibration
-- [ ] Training and evaluation code for CTD-GNet under leave-one-subject-out
-- [ ] Re-implementations of the 17 baselines under the same protocol
-- [ ] Configs with the selected hyperparameters
-- [ ] Scripts for the robustness, unseen-clip and learned-graph analyses
+### 4. Run all experiments
+
+```bash
+python launch.py --gpus 3 --workers 21
+```
+
+`launch.py` runs the phases below in the order their dependencies require. Each run is one configuration on one leave-one-subject-out fold with one seed; the full pipeline trains about 5,600 models, which takes roughly half a day on three RTX 4090 GPUs. Runs whose result file exists are skipped, so the same command resumes after an interruption, and `--overwrite` trains them again. `bash scripts/run.sh` starts the same command in the background (progress in `logs/launch.log`), `bash scripts/status.sh` shows the progress of every phase and `bash scripts/stop.sh` stops all workers. `python launch.py --phases baselines search` runs only the named phases; `bash scripts/run.sh baselines search` does the same in the background.
+
+| Phase | Runs |
+|---|---|
+| `baselines` | the 17 baselines |
+| `search` | λ, τ and K of the base configuration, selected on the validation subjects |
+| `main` | the base configuration (TCN context encoder, one-directional distillation) and its student without distillation |
+| `ablation` | components removed from the base configuration |
+| `kd` | the student distilled with KD, FitNets, RKD, SP and LSP |
+| `arch` | the other architecture candidates (GRU or TCN context encoder, one- or bidirectional distillation) |
+| `final` | the candidate with the best teacher validation macro-F1, with checkpoints, and its student without distillation |
+| `review` | variants of the final configuration, the film clips held out from all training and validation subjects, and the significance tests (`review_report.py`) |
+| `robust` | missing and noisy eye data at test time |
+| `graphs` | learned graphs, teacher-student alignment and eye attribution |
+| `efficiency` | parameters, FLOPs and latency |
+| `summary` | accuracy and macro-F1 of all runs (`summarize.py`) |
+
+All model selection uses the validation subjects; the labels of the test subject are never used. Every run writes `results/<dataset>/<method>/<tag>/foldXX_subYY_seedZ.json` and the test predictions next to it (`.pred.npz`); the significance tests are written to `results/review_report.txt` and `results/review_numbers.json`.
+
+### 5. Find each result of the paper
+
+| Paper | Output in `results/<dataset>/` |
+|---|---|
+| Table 1: accuracy, macro-F1, worst subject | `summary_all.csv`: `acc_mean`, `acc_std`, `f1_mean`, `f1_std`, `acc_worst`; CTD-GNet rows `ctd`, tag `final`, outputs `teacher` and `student` |
+| Table 1: significance markers | `results/review_report.txt` and `results/review_numbers.json` |
+| Table 2: F1 of each class | `summary_all.csv`: `f1_class*` |
+| Table 3: prediction without eye movements | `summary_all.csv` (tags `nodistill`, `kd_*`, `main`, `final`, `final_nodistill`) and `robustness_final.csv` at a missing rate of 100% |
+| Table 4: computational cost | `efficiency_final.csv` |
+| Table 5: film clips unseen in training | `results/review_report.txt` (stimulus control) |
+| Table 6: ablation of the teacher | `summary_all.csv` (tags `final`, `stud_nostopgrad`, `abl_gru`, `final_nodistill`, `rev_*`, `main`, `abl_*`) and `results/review_report.txt` |
+| Table 7 and Fig. 8: missing and noisy eye data | `robustness_final.csv`; `python evaluate_robustness.py --dataset seed4 --print_only` prints the table |
+| Table 8: teacher-student graph alignment | `graphs_final_stats.json` |
+| Table 9: eye attribution per scalp region | `graphs_final_regions.csv` |
+| Fig. 5: accuracy of each test subject | the JSON files of each method, `test` accuracy per fold averaged over the seeds |
+| Fig. 6: accuracy versus window position | `graphs_final_position.csv` |
+| Fig. 7: hyperparameter sensitivity | `ctd/s1_*`, `ctd/s2_*`, `ctd/s3_*`; `python search_hparams.py --dataset seed4 --report` prints the validation accuracy of every configuration |
+| Figs. 9-11: learned graphs and band sensitivity | `graphs_final.npz` |
+
+## Reproduce the tables without training
+
+The result files of every run the paper reports are attached to the [v1.0 release](https://github.com/Peijun1122/CTD-GNet/releases) as `CTD-GNet_results.zip`, together with the selected hyperparameters and architecture, the missing-data results and the stored graphs of the final configuration. Unzip it in the repository root and run:
+
+```bash
+python summarize.py --dataset seed4
+python summarize.py --dataset seed
+python search_hparams.py --dataset seed4 --report
+python analyze_graphs.py --dataset seed4 --regions_only
+python evaluate_robustness.py --print_only
+python review_report.py
+```
+
+Repeat `search_hparams.py` and `analyze_graphs.py` with `--dataset seed`. These scripts read the result files only and run on a CPU; `review_report.py` also needs the feature files of step 2 to locate the held-out film clips. Table 4 is a measurement of the local hardware: `python launch.py --phases efficiency` writes `efficiency_final.csv` from the feature files and the selected architecture. Each archived result file records its full configuration, including options of the original code that are fixed in this release to the values of the paper (window-level differential-entropy features, session-wise calibration, all eye-movement features).
+
+## Trained models
+
+The checkpoints of the final configuration (teacher and student of every fold and seed) and of its student without distillation are attached to the same release as `CTD-GNet_checkpoints.zip`. Unzip it in the repository root to obtain `checkpoints/<dataset>/ctd/final/` and `checkpoints/<dataset>/ctd/final_nodistill/`. With the feature files of step 2, `python analyze_graphs.py --dataset seed4` recomputes the graph analyses from these checkpoints. `python evaluate_robustness.py --dataset seed4 --baselines` evaluates CTD-GNet alone under missing and noisy eye data; it replaces `robustness_final.csv` with a file without the baseline rows, which unzipping `CTD-GNet_results.zip` again restores.
+
+## License
+
+MIT License; see [LICENSE](LICENSE). The SEED and SEED-IV datasets are subject to their own terms.
 
 ## Citation
 
-If you find CTD-GNet useful, please cite:
+If you use this code, please cite:
 
 ```bibtex
 @misc{shi2026ctdgnet,
-  title         = {Context-Aware Topological Distillation Graph Network for Asymmetric {EEG}--Eye Movement Emotion Recognition},
+  title         = {Context-Aware Topological Distillation Graph Network for Asymmetric {EEG}-Eye Movement Emotion Recognition},
   author        = {Shi, Peijun and Zhu, Xiujin and Lao, Zhenguo and Chow, Chee-Onn and Wong, Wei Ru and Liu, Zhen and Jiang, Xiaobing},
   year          = {2026},
   eprint        = {2610.26084},
@@ -126,7 +158,7 @@ If you find CTD-GNet useful, please cite:
 
 ## Acknowledgements
 
-CTD-GNet is evaluated on the [SEED and SEED-IV](https://bcmi.sjtu.edu.cn/home/seed/) datasets of the BCMI laboratory, Shanghai Jiao Tong University. We thank their authors for releasing the data; the datasets are available from the BCMI laboratory on request and are not redistributed here.
+CTD-GNet is evaluated on the [SEED and SEED-IV](https://bcmi.sjtu.edu.cn/home/seed/) datasets of the BCMI laboratory, Shanghai Jiao Tong University. We thank their authors for releasing the data.
 
 ## Contact
 
